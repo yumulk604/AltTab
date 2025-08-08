@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package alttab;
+
+message Settings {
+  // Hotkeys
+  bool hk_alt_tab_enabled = 1;
+  bool hk_alt_backtick_enabled = 2;
+  bool hk_alt_ctrl_tab_enabled = 3;
+
+  // SearchString Font
+  string ss_font_name = 4;
+  int32 ss_font_size = 5;
+  string ss_font_style = 6;
+  uint32 ss_font_color = 7;
+  uint32 ss_background_color = 8;
+
+  // ListView Font
+  string lv_font_name = 9;
+  int32 lv_font_size = 10;
+  string lv_font_style = 11;
+  uint32 lv_font_color = 12;
+  uint32 lv_background_color = 13;
+
+  // General Settings
+  int32 width_percentage = 14;
+  int32 height_percentage = 15;
+  int32 fuzzy_match_percent = 16;
+  int32 transparency = 17;
+  string similar_process_groups = 18;
+  string check_for_updates_opt = 19;
+  bool prompt_terminate_all = 20;
+  bool show_search_string = 21;
+  bool show_col_header = 22;
+  bool show_col_process_name = 23;
+  bool show_process_info_tooltip = 24;
+  bool system_tray_icon_enabled = 25;
+
+  // Process Exclusions
+  bool process_exclusions_enabled = 26;
+  string process_exclusions = 27;
+}

@@ -10,6 +10,67 @@
 #include <fstream>
 #include <filesystem>
 #include "GlobalData.h"
+#include "settings.pb.h"
+
+void ProtoToSettings(const alttab::Settings& proto, AltTabSettings& settings) {
+    settings.HKAltTabEnabled = proto.hk_alt_tab_enabled();
+    settings.HKAltBacktickEnabled = proto.hk_alt_backtick_enabled();
+    settings.HKAltCtrlTabEnabled = proto.hk_alt_ctrl_tab_enabled();
+    settings.SSFontName = UTF8ToWStr(proto.ss_font_name());
+    settings.SSFontSize = proto.ss_font_size();
+    settings.SSFontStyle = UTF8ToWStr(proto.ss_font_style());
+    settings.SSFontColor = static_cast<COLORREF>(proto.ss_font_color());
+    settings.SSBackgroundColor = static_cast<COLORREF>(proto.ss_background_color());
+    settings.LVFontName = UTF8ToWStr(proto.lv_font_name());
+    settings.LVFontSize = proto.lv_font_size();
+    settings.LVFontStyle = UTF8ToWStr(proto.lv_font_style());
+    settings.LVFontColor = static_cast<COLORREF>(proto.lv_font_color());
+    settings.LVBackgroundColor = static_cast<COLORREF>(proto.lv_background_color());
+    settings.WidthPercentage = proto.width_percentage();
+    settings.HeightPercentage = proto.height_percentage();
+    settings.FuzzyMatchPercent = proto.fuzzy_match_percent();
+    settings.Transparency = proto.transparency();
+    settings.SimilarProcessGroups = UTF8ToWStr(proto.similar_process_groups());
+    settings.CheckForUpdatesOpt = UTF8ToWStr(proto.check_for_updates_opt());
+    settings.PromptTerminateAll = proto.prompt_terminate_all();
+    settings.ShowSearchString = proto.show_search_string();
+    settings.ShowColHeader = proto.show_col_header();
+    settings.ShowColProcessName = proto.show_col_process_name();
+    settings.ShowProcessInfoTooltip = proto.show_process_info_tooltip();
+    settings.SystemTrayIconEnabled = proto.system_tray_icon_enabled();
+    settings.ProcessExclusionsEnabled = proto.process_exclusions_enabled();
+    settings.ProcessExclusions = UTF8ToWStr(proto.process_exclusions());
+}
+
+void SettingsToProto(const AltTabSettings& settings, alttab::Settings& proto) {
+    proto.set_hk_alt_tab_enabled(settings.HKAltTabEnabled);
+    proto.set_hk_alt_backtick_enabled(settings.HKAltBacktickEnabled);
+    proto.set_hk_alt_ctrl_tab_enabled(settings.HKAltCtrlTabEnabled);
+    proto.set_ss_font_name(WStrToUTF8(settings.SSFontName));
+    proto.set_ss_font_size(settings.SSFontSize);
+    proto.set_ss_font_style(WStrToUTF8(settings.SSFontStyle));
+    proto.set_ss_font_color(static_cast<uint32_t>(settings.SSFontColor));
+    proto.set_ss_background_color(static_cast<uint32_t>(settings.SSBackgroundColor));
+    proto.set_lv_font_name(WStrToUTF8(settings.LVFontName));
+    proto.set_lv_font_size(settings.LVFontSize);
+    proto.set_lv_font_style(WStrToUTF8(settings.LVFontStyle));
+    proto.set_lv_font_color(static_cast<uint32_t>(settings.LVFontColor));
+    proto.set_lv_background_color(static_cast<uint32_t>(settings.LVBackgroundColor));
+    proto.set_width_percentage(settings.WidthPercentage);
+    proto.set_height_percentage(settings.HeightPercentage);
+    proto.set_fuzzy_match_percent(settings.FuzzyMatchPercent);
+    proto.set_transparency(settings.Transparency);
+    proto.set_similar_process_groups(WStrToUTF8(settings.SimilarProcessGroups));
+    proto.set_check_for_updates_opt(WStrToUTF8(settings.CheckForUpdatesOpt));
+    proto.set_prompt_terminate_all(settings.PromptTerminateAll);
+    proto.set_show_search_string(settings.ShowSearchString);
+    proto.set_show_col_header(settings.ShowColHeader);
+    proto.set_show_col_process_name(settings.ShowColProcessName);
+    proto.set_show_process_info_tooltip(settings.ShowProcessInfoTooltip);
+    proto.set_system_tray_icon_enabled(settings.SystemTrayIconEnabled);
+    proto.set_process_exclusions_enabled(settings.ProcessExclusionsEnabled);
+    proto.set_process_exclusions(WStrToUTF8(settings.ProcessExclusions));
+}
 #include "AltTabWindow.h"
 #include "Tooltips.h"
 #include <regex>
@@ -411,150 +472,103 @@ std::wstring ATApplicationDirPath() {
     return appDirPath.parent_path().wstring();
 }
 
-// ----------------------------------------------------------------------------
-// AltTab settings file path
-// ----------------------------------------------------------------------------
-std::wstring ATSettingsFilePath(bool overwrite) {
-    AT_LOG_INFO("overwrite = %d", overwrite);
+std::wstring ATSettingsFilePath(bool overwrite)
+{
+    UNREFERENCED_PARAMETER(overwrite);
     std::filesystem::path settingsFilePath = ATApplicationDirPath();
-    settingsFilePath.append(SETTINGS_INI_FILENAME);
-    if (!std::filesystem::exists(settingsFilePath) || overwrite) {
-        std::ofstream fs(settingsFilePath);
-        if (!fs.is_open()) {
-            throw std::exception("Failed to create AltTab.ini file in APPDATA/AltTab");
-        }
-        fs << "; -----------------------------------------------------------------------------" << std::endl;
-        fs << "; Configuration/settings file for AltTab."                                       << std::endl;
-        fs << "; Notes:"                                                                        << std::endl;
-        fs << ";   1. Do NOT edit manually if you are not familiar with settings."              << std::endl;
-        fs << ";   2. Color Format is RGB(0xAA, 0xBB, 0xCC) => 0xAABBCC, in hex format."        << std::endl;
-        fs << ";        0xAA : Red component"                                                   << std::endl;
-        fs << ";        0xBB : Green component"                                                 << std::endl;
-        fs << ";        0xCC : Blue component"                                                  << std::endl;
-        fs << ";   3. FontStyle: normal / italic / bold / bold italic"                          << std::endl;
-        fs << ";   4. Please delete this file to create a new settings file when AltTab opens." << std::endl;
-        fs << ";   5. Please use tray menu Reload AltTabSettings.ini / Reload in Settings"      << std::endl;
-        fs << ";      dialog to make use of new settings without restarting AltTab."            << std::endl;
-        fs << "; -----------------------------------------------------------------------------" << std::endl;
-        fs.close();
-        ATSettingsToFile(settingsFilePath.wstring());
-    }
+    settingsFilePath.append(SETTINGS_PROTO_FILENAME);
     return settingsFilePath.wstring();
 }
 
-template<typename T>
-void WriteSetting(const std::wstring& iniFile, LPCTSTR section, LPCTSTR keyName, const T& value) {
-    WritePrivateProfileStringW(section, keyName, std::to_wstring(value).c_str(), iniFile.c_str());
-}
 
-template<>
-void WriteSetting(const std::wstring& iniFile, LPCTSTR section, LPCTSTR keyName, const std::wstring& value) {
-    WritePrivateProfileStringW(section, keyName, value.c_str(), iniFile.c_str());
-}
-
-template<typename T, typename DefaultType>
-void ReadSetting(const std::wstring& iniFile, LPCTSTR section, LPCTSTR keyName, DefaultType defaultValue, T& value) {
-    value = GetPrivateProfileIntW(section, keyName, defaultValue, iniFile.c_str());
-}
-
-template<>
-void ReadSetting(const std::wstring& iniFile, LPCTSTR section, LPCTSTR keyName, LPCTSTR defaultValue, std::wstring& value) {
-    const int bufferSize = 4096; // Initial buffer size
-    wchar_t buffer[bufferSize];  // Buffer to store the retrieved string
-    GetPrivateProfileStringW(section, keyName, defaultValue, buffer, bufferSize, iniFile.c_str());
-    value = buffer;
-}
-
-/*!
- * \brief Write the current settings the given file path
- * 
- * \param iniFile    AltTab settings file path
- */
-void ATSettingsToFile(const std::wstring& iniFile) {
-    // Convert color values to 0xRRGGBB string format and save in AltTabSettings.ini file
-    std::wstring SSFontColor       = ColorRefToRGBString(g_Settings.SSFontColor      );
-    std::wstring SSBackgroundColor = ColorRefToRGBString(g_Settings.SSBackgroundColor);
-    std::wstring LVFontColor       = ColorRefToRGBString(g_Settings.LVFontColor      );
-    std::wstring LVBackgroundColor = ColorRefToRGBString(g_Settings.LVBackgroundColor);
-
-    WriteSetting(iniFile, L"Hotkeys"          , L"AltTabEnabled"         , g_Settings.HKAltTabEnabled         );
-    WriteSetting(iniFile, L"Hotkeys"          , L"AltBacktickEnabled"    , g_Settings.HKAltBacktickEnabled    );
-    WriteSetting(iniFile, L"Hotkeys"          , L"AltCtrlTabEnabled"     , g_Settings.HKAltCtrlTabEnabled     );
-    WriteSetting(iniFile, L"SearchString"     , L"FontName"              , g_Settings.SSFontName              );
-    WriteSetting(iniFile, L"SearchString"     , L"FontSize"              , g_Settings.SSFontSize              );
-    WriteSetting(iniFile, L"SearchString"     , L"FontStyle"             , g_Settings.SSFontStyle             );
-    WriteSetting(iniFile, L"SearchString"     , L"FontColor"             , SSFontColor                        );
-    WriteSetting(iniFile, L"SearchString"     , L"BackgroundColor"       , SSBackgroundColor                  );
-    WriteSetting(iniFile, L"ListView"         , L"FontName"              , g_Settings.LVFontName              );
-    WriteSetting(iniFile, L"ListView"         , L"FontSize"              , g_Settings.LVFontSize              );
-    WriteSetting(iniFile, L"ListView"         , L"FontStyle"             , g_Settings.LVFontStyle             );
-    WriteSetting(iniFile, L"ListView"         , L"FontColor"             , LVFontColor                        );
-    WriteSetting(iniFile, L"ListView"         , L"BackgroundColor"       , LVBackgroundColor                  );
-    WriteSetting(iniFile, L"General"          , L"PromptTerminateAll"    , g_Settings.PromptTerminateAll      );
-    WriteSetting(iniFile, L"General"          , L"FuzzyMatchPercent"     , g_Settings.FuzzyMatchPercent       );
-    WriteSetting(iniFile, L"General"          , L"WindowTransparency"    , g_Settings.Transparency            );
-    WriteSetting(iniFile, L"General"          , L"WindowWidthPercentage" , g_Settings.WidthPercentage         );
-    WriteSetting(iniFile, L"General"          , L"WindowHeightPercentage", g_Settings.HeightPercentage        );
-    WriteSetting(iniFile, L"General"          , L"ShowSearchString"      , g_Settings.ShowSearchString        );
-    WriteSetting(iniFile, L"General"          , L"ShowColHeader"         , g_Settings.ShowColHeader           );
-    WriteSetting(iniFile, L"General"          , L"ShowColProcessName"    , g_Settings.ShowColProcessName      );
-    WriteSetting(iniFile, L"General"          , L"ShowProcessInfoTooltip", g_Settings.ShowProcessInfoTooltip  );
-    WriteSetting(iniFile, L"General"          , L"CheckForUpdates"       , g_Settings.CheckForUpdatesOpt      );
-    WriteSetting(iniFile, L"General"          , L"SystemTrayIconEnabled" , g_Settings.SystemTrayIconEnabled   );
-    WriteSetting(iniFile, L"Backtick"         , L"SimilarProcessGroups"  , g_Settings.SimilarProcessGroups    );
-    WriteSetting(iniFile, L"ProcessExclusions", L"Enabled"               , g_Settings.ProcessExclusionsEnabled);
-    WriteSetting(iniFile, L"ProcessExclusions", L"ProcessList"           , g_Settings.ProcessExclusions       );
-}
-
-/*!
- * \brief Load settings from the settings file path
- */
-void ATLoadSettings() {
+void ATLoadSettings()
+{
     AT_LOG_TRACE;
-    std::wstring iniFile = ATSettingsFilePath();
+    std::filesystem::path proto_path = ATSettingsFilePath();
+	std::filesystem::path ini_path = proto_path;
+	ini_path.replace_extension(L".ini");
 
-    DWORD SSFontColor       = 0;
-    DWORD SSBackgroundColor = 0;
-    DWORD LVFontColor       = 0;
-    DWORD LVBackgroundColor = 0;
+    if (std::filesystem::exists(proto_path))
+    {
+        AT_LOG_INFO("Loading settings from settings.bin");
+        std::ifstream file(proto_path, std::ios::binary);
+        if (file.is_open())
+        {
+            alttab::Settings proto_settings;
+            if (proto_settings.ParseFromIstream(&file))
+            {
+                ProtoToSettings(proto_settings, g_Settings);
+            }
+        }
+    }
+    else if (std::filesystem::exists(ini_path))
+    {
+        AT_LOG_INFO("Migrating settings from AltTabSettings.ini to settings.bin");
+        // settings.bin does not exist, but AltTabSettings.ini does. Migrate.
+        {
+            DWORD SSFontColor       = 0;
+			DWORD SSBackgroundColor = 0;
+			DWORD LVFontColor       = 0;
+			DWORD LVBackgroundColor = 0;
 
-    ReadSetting(iniFile, L"Hotkeys"          , L"AltTabEnabled"         , DEFAULT_ALT_TAB_ENABLED           , g_Settings.HKAltTabEnabled         );
-    ReadSetting(iniFile, L"Hotkeys"          , L"AltBacktickEnabled"    , DEFAULT_ALT_BACKTICK_ENABLED      , g_Settings.HKAltBacktickEnabled    );
-    ReadSetting(iniFile, L"Hotkeys"          , L"AltCtrlTabEnabled"     , DEFAULT_ALT_CTRL_TAB_ENABLED      , g_Settings.HKAltCtrlTabEnabled     );
-    ReadSetting(iniFile, L"SearchString"     , L"FontName"              , DEFAULT_SS_FONT_NAME              , g_Settings.SSFontName              );
-    ReadSetting(iniFile, L"SearchString"     , L"FontSize"              , DEFAULT_SS_FONT_SIZE              , g_Settings.SSFontSize              );
-    ReadSetting(iniFile, L"SearchString"     , L"FontStyle"             , DEFAULT_SS_FONT_STYLE             , g_Settings.SSFontStyle             );
-    ReadSetting(iniFile, L"SearchString"     , L"FontColor"             , DEFAULT_SS_FONT_COLOR             , SSFontColor                        );
-    ReadSetting(iniFile, L"SearchString"     , L"BackgroundColor"       , DEFAULT_SS_BG_COLOR               , SSBackgroundColor                  );
-    ReadSetting(iniFile, L"ListView"         , L"FontName"              , DEFAULT_LV_FONT_NAME              , g_Settings.LVFontName              );
-    ReadSetting(iniFile, L"ListView"         , L"FontSize"              , DEFAULT_LV_FONT_SIZE              , g_Settings.LVFontSize              );
-    ReadSetting(iniFile, L"ListView"         , L"FontStyle"             , DEFAULT_LV_FONT_STYLE             , g_Settings.LVFontStyle             );
-    ReadSetting(iniFile, L"ListView"         , L"FontColor"             , DEFAULT_LV_FONT_COLOR             , LVFontColor                        );
-    ReadSetting(iniFile, L"ListView"         , L"BackgroundColor"       , DEFAULT_LV_BG_COLOR               , LVBackgroundColor                  );
-    ReadSetting(iniFile, L"Backtick"         , L"SimilarProcessGroups"  , DEFAULT_SIMILARPROCESSGROUPS      , g_Settings.SimilarProcessGroups    );
-    ReadSetting(iniFile, L"General"          , L"PromptTerminateAll"    , DEFAULT_PROMPTTERMINATEALL        , g_Settings.PromptTerminateAll      );
-    ReadSetting(iniFile, L"General"          , L"FuzzyMatchPercent"     , DEFAULT_FUZZYMATCHPERCENT         , g_Settings.FuzzyMatchPercent       );
-    ReadSetting(iniFile, L"General"          , L"WindowTransparency"    , DEFAULT_TRANSPARENCY              , g_Settings.Transparency            );
-    ReadSetting(iniFile, L"General"          , L"WindowWidthPercentage" , DEFAULT_WIDTH                     , g_Settings.WidthPercentage         );
-    ReadSetting(iniFile, L"General"          , L"WindowHeightPercentage", DEFAULT_HEIGHT                    , g_Settings.HeightPercentage        );
-    ReadSetting(iniFile, L"General"          , L"ShowSearchString"      , DEFAULT_SHOW_SEARCH_STRING        , g_Settings.ShowSearchString        );
-    ReadSetting(iniFile, L"General"          , L"ShowColHeader"         , DEFAULT_SHOW_COL_HEADER           , g_Settings.ShowColHeader           );
-    ReadSetting(iniFile, L"General"          , L"ShowColProcessName"    , DEFAULT_SHOW_COL_PROCESSNAME      , g_Settings.ShowColProcessName      );
-    ReadSetting(iniFile, L"General"          , L"ShowProcessInfoTooltip", DEFAULT_SHOW_PROCESSINFO_TOOLTIP  , g_Settings.ShowProcessInfoTooltip  );
-    ReadSetting(iniFile, L"General"          , L"CheckForUpdates"       , DEFAULT_CHECKFORUPDATES           , g_Settings.CheckForUpdatesOpt      );
-    ReadSetting(iniFile, L"General"          , L"SystemTrayIconEnabled" , DEFAULT_SYSTEM_TRAY_ICON_ENABLED  , g_Settings.SystemTrayIconEnabled   );
-    ReadSetting(iniFile, L"ProcessExclusions", L"Enabled"               , DEFAULT_PROCESS_EXCLUSIONS_ENABLED, g_Settings.ProcessExclusionsEnabled);
-    ReadSetting(iniFile, L"ProcessExclusions", L"ProcessList"           , DEFAULT_PROCESS_EXCLUSIONS        , g_Settings.ProcessExclusions       );
+			ReadSetting(ini_path.wstring(), L"Hotkeys"          , L"AltTabEnabled"         , DEFAULT_ALT_TAB_ENABLED           , g_Settings.HKAltTabEnabled         );
+			ReadSetting(ini_path.wstring(), L"Hotkeys"          , L"AltBacktickEnabled"    , DEFAULT_ALT_BACKTICK_ENABLED      , g_Settings.HKAltBacktickEnabled    );
+			ReadSetting(ini_path.wstring(), L"Hotkeys"          , L"AltCtrlTabEnabled"     , DEFAULT_ALT_CTRL_TAB_ENABLED      , g_Settings.HKAltCtrlTabEnabled     );
+			ReadSetting(ini_path.wstring(), L"SearchString"     , L"FontName"              , DEFAULT_SS_FONT_NAME              , g_Settings.SSFontName              );
+			ReadSetting(ini_path.wstring(), L"SearchString"     , L"FontSize"              , DEFAULT_SS_FONT_SIZE              , g_Settings.SSFontSize              );
+			ReadSetting(ini_path.wstring(), L"SearchString"     , L"FontStyle"             , DEFAULT_SS_FONT_STYLE             , g_Settings.SSFontStyle             );
+			ReadSetting(ini_path.wstring(), L"SearchString"     , L"FontColor"             , DEFAULT_SS_FONT_COLOR             , SSFontColor                        );
+			ReadSetting(ini_path.wstring(), L"SearchString"     , L"BackgroundColor"       , DEFAULT_SS_BG_COLOR               , SSBackgroundColor                  );
+			ReadSetting(ini_path.wstring(), L"ListView"         , L"FontName"              , DEFAULT_LV_FONT_NAME              , g_Settings.LVFontName              );
+			ReadSetting(ini_path.wstring(), L"ListView"         , L"FontSize"              , DEFAULT_LV_FONT_SIZE              , g_Settings.LVFontSize              );
+			ReadSetting(ini_path.wstring(), L"ListView"         , L"FontStyle"             , DEFAULT_LV_FONT_STYLE             , g_Settings.LVFontStyle             );
+			ReadSetting(ini_path.wstring(), L"ListView"         , L"FontColor"             , DEFAULT_LV_FONT_COLOR             , LVFontColor                        );
+			ReadSetting(ini_path.wstring(), L"ListView"         , L"BackgroundColor"       , DEFAULT_LV_BG_COLOR               , LVBackgroundColor                  );
+			ReadSetting(ini_path.wstring(), L"Backtick"         , L"SimilarProcessGroups"  , DEFAULT_SIMILARPROCESSGROUPS      , g_Settings.SimilarProcessGroups    );
+			ReadSetting(ini_path.wstring(), L"General"          , L"PromptTerminateAll"    , DEFAULT_PROMPTTERMINATEALL        , g_Settings.PromptTerminateAll      );
+			ReadSetting(ini_path.wstring(), L"General"          , L"FuzzyMatchPercent"     , DEFAULT_FUZZYMATCHPERCENT         , g_Settings.FuzzyMatchPercent       );
+			ReadSetting(ini_path.wstring(), L"General"          , L"WindowTransparency"    , DEFAULT_TRANSPARENCY              , g_Settings.Transparency            );
+			ReadSetting(ini_path.wstring(), L"General"          , L"WindowWidthPercentage" , DEFAULT_WIDTH                     , g_Settings.WidthPercentage         );
+			ReadSetting(ini_path.wstring(), L"General"          , L"WindowHeightPercentage", DEFAULT_HEIGHT                    , g_Settings.HeightPercentage        );
+			ReadSetting(ini_path.wstring(), L"General"          , L"ShowSearchString"      , DEFAULT_SHOW_SEARCH_STRING        , g_Settings.ShowSearchString        );
+			ReadSetting(ini_path.wstring(), L"General"          , L"ShowColHeader"         , DEFAULT_SHOW_COL_HEADER           , g_Settings.ShowColHeader           );
+			ReadSetting(ini_path.wstring(), L"General"          , L"ShowColProcessName"    , DEFAULT_SHOW_COL_PROCESSNAME      , g_Settings.ShowColProcessName      );
+			ReadSetting(ini_path.wstring(), L"General"          , L"ShowProcessInfoTooltip", DEFAULT_SHOW_PROCESSINFO_TOOLTIP  , g_Settings.ShowProcessInfoTooltip  );
+			ReadSetting(ini_path.wstring(), L"General"          , L"CheckForUpdates"       , DEFAULT_CHECKFORUPDATES           , g_Settings.CheckForUpdatesOpt      );
+			ReadSetting(ini_path.wstring(), L"General"          , L"SystemTrayIconEnabled" , DEFAULT_SYSTEM_TRAY_ICON_ENABLED  , g_Settings.SystemTrayIconEnabled   );
+			ReadSetting(ini_path.wstring(), L"ProcessExclusions", L"Enabled"               , DEFAULT_PROCESS_EXCLUSIONS_ENABLED, g_Settings.ProcessExclusionsEnabled);
+			ReadSetting(ini_path.wstring(), L"ProcessExclusions", L"ProcessList"           , DEFAULT_PROCESS_EXCLUSIONS        , g_Settings.ProcessExclusions       );
 
-    // Covert color values (0xRRGGBB that are stored in AltTabSettings.ini file) to COLORREF
-    g_Settings.SSFontColor       = RGBIntToColorRef(SSFontColor      );
-    g_Settings.SSBackgroundColor = RGBIntToColorRef(SSBackgroundColor);
-    g_Settings.LVFontColor       = RGBIntToColorRef(LVFontColor      );
-    g_Settings.LVBackgroundColor = RGBIntToColorRef(LVBackgroundColor);
+            g_Settings.SSFontColor       = RGBIntToColorRef(SSFontColor      );
+			g_Settings.SSBackgroundColor = RGBIntToColorRef(SSBackgroundColor);
+			g_Settings.LVFontColor       = RGBIntToColorRef(LVFontColor      );
+			g_Settings.LVBackgroundColor = RGBIntToColorRef(LVBackgroundColor);
+        }
 
-    // Clear the previous ProcessGroupsList
+        // Save to proto
+        ATSaveSettings();
+
+        // Rename ini file
+        try
+        {
+            std::filesystem::path bak_path = ini_path;
+            bak_path.replace_extension(L".ini.bak");
+            std::filesystem::rename(ini_path, bak_path);
+        }
+        catch (const std::filesystem::filesystem_error& e)
+        {
+            AT_LOG_ERROR("Failed to rename settings file: %s", e.what());
+        }
+    }
+    else
+    {
+        AT_LOG_INFO("No settings file found, creating a new one with default settings.");
+        // Neither file exists, save default settings
+        ATSaveSettings();
+    }
+
+    // Common logic after loading/migrating/creating settings
     g_Settings.ProcessGroupsList.clear();
-
     auto vs = Split(g_Settings.SimilarProcessGroups, L"|");
     for (auto& item : vs) {
         auto processes = Split(item, L"/");
@@ -563,12 +577,9 @@ void ATLoadSettings() {
         g_Settings.ProcessGroupsList.emplace_back(processes.begin(), processes.end());
     }
 
-    // Process ProcessExclusions
-    // Always split and convert to lower case, then it is easy while checking
     g_Settings.ProcessExclusionList.clear();
     g_Settings.ProcessExclusionList = Split(ToLower(g_Settings.ProcessExclusions), L"/");
 
-    // Initialize additional settings
     g_AltBacktickWndInfo.hWnd   = nullptr;
     g_AltBacktickWndInfo.hOwner = nullptr;
 
@@ -577,12 +588,21 @@ void ATLoadSettings() {
 #endif // _DEBUG
 }
 
-/*!
- * \brief Save current settings to the settings ini file path.
- */
-void ATSaveSettings() {
+void ATSaveSettings()
+{
     AT_LOG_TRACE;
-    ATSettingsToFile(ATSettingsFilePath(true));
+    alttab::Settings proto_settings;
+    SettingsToProto(g_Settings, proto_settings);
+    std::filesystem::path proto_path = ATSettingsFilePath();
+    std::ofstream file(proto_path, std::ios::binary);
+    if (file.is_open())
+    {
+        proto_settings.SerializeToOstream(&file);
+    }
+    else
+    {
+        AT_LOG_ERROR("Failed to open settings.bin for writing");
+    }
 }
 
 /*!

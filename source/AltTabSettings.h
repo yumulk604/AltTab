@@ -5,11 +5,14 @@
 #include <wtypes.h>
 #include <wingdi.h>
 
+#include "settings.pb.h"
+
 using ProcessGroupsList    = std::vector<std::unordered_set<std::wstring>>;
 using ProcessExclusionList = std::vector<std::wstring>;
 using StringList           = std::vector<std::wstring>;
 
 #define SETTINGS_INI_FILENAME                L"AltTabSettings.ini"
+#define SETTINGS_PROTO_FILENAME              L"settings.bin"
 #define CHECK_FOR_UPDATES_FILENAME           L"CheckForUpdates.txt"
 
 
